@@ -1,0 +1,46 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background-color: #181824;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.popup_container {
+  max-width: 720px;
+  width: 400px;
+  height: fit-content;
+  background-color: #181824;
+  color: #9fa3ae;
+}
+
+._options {
+  display: flex;
+  align-items: center;
+  padding: 4px 12px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+._options .option {
+  background-color: #f7f7f7;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+._options .option img {
+  width: 14px;
+}
+
+._options .option p {
+  font-size: 12px;
+  color: #9fa3ae;
+}

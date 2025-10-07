@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Ticker",
+  "description": "Monitor selected crypto prices in a scrolling ticker.",
+  "version": "1.0",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "icons/g111.png"
+  },
+  "background": {
+    "service_worker": "/script/background.js"
+  },
+  "icons": {
+    "128": "icons/g111.png"
+  }
+}

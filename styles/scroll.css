@@ -1,0 +1,40 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background-color: #181824;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scroll_container {
+  max-width: 720px;
+  width: 400px;
+  height: fit-content;
+  background-color: #181824;
+  color: #9fa3ae;
+
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px;
+}
+
+.scroll_container ._scroll {
+  border: 1px ridge #2c2c3a;
+  width: 100%;
+  background-color: #f7f7f7;
+  padding: 8px 2px;
+  border-radius: 4px;
+  /* overflow-x: scroll; */
+}
+
+.scroll_container ._settings {
+  font-size: 16px;
+  cursor: pointer;
+}
