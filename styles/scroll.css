@@ -28,13 +28,43 @@ body {
 .scroll_container ._scroll {
   border: 1px ridge #2c2c3a;
   width: 100%;
-  background-color: #f7f7f7;
-  padding: 8px 2px;
+  background-color: #0f0f16;
+  padding: 8px 8px;
   border-radius: 4px;
-  /* overflow-x: scroll; */
+  overflow-x: hidden;
+  white-space: nowrap;
+  display: flex;
+  gap: 16px;
+  align-items: center;
 }
 
 .scroll_container ._settings {
   font-size: 16px;
   cursor: pointer;
 }
+
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #e6e8eb;
+  font-size: 12px;
+}
+
+.ticker-item img {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.ticker-symbol {
+  color: #cbd0d6;
+  font-weight: 600;
+}
+
+.ticker-price {
+  color: #ffffff;
+}
+
+.ticker-change.up { color: #2ecc71; }
+.ticker-change.down { color: #e74c3c; }
