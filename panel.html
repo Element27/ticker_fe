@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ticker Settings</title>
+    <link rel="stylesheet" href="styles/panel.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <h2>Crypto Ticker Settings</h2>
+      <div class="section">
+        <label>
+          Interval (minutes)
+          <input type="number" id="interval" min="1" step="1" value="1" />
+        </label>
+      </div>
+      <div class="section">
+        <label>
+          Display duration (seconds)
+          <input type="number" id="dwell" min="5" step="5" value="30" />
+        </label>
+      </div>
+      <div class="section">
+        <label>
+          Search coins
+          <input type="text" id="coinSearch" placeholder="Type to filter (e.g., BTC, Ether)" />
+        </label>
+      </div>
+      <div class="section">
+        <div class="label">Coins to monitor</div>
+        <div id="coins" class="grid"></div>
+      </div>
+      <div class="section">
+        <div class="label">Selected coins (live)</div>
+        <div id="selectedPreview" class="preview"></div>
+      </div>
+      <div class="actions">
+        <button id="save" class="btn">Save</button>
+        <span id="status" class="status"></span>
+      </div>
+    </div>
+    <script src="script/panel.js"></script>
+  </body>
+</html>

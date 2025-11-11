@@ -1,9 +1,28 @@
 // Inject an in-page ticker overlay similar to Pie sidebar
+// Prevent duplicate injections when the content script is programmatically injected multiple times
+if (window.__CRYPTO_TICKER_LOADED__) {
+  // Already initialized; avoid adding duplicate listeners or overlays
+} else {
+  window.__CRYPTO_TICKER_LOADED__ = true;
 (function () {
   let rootEl = null;
   let autoScrollTimer = null;
   let refreshTimer = null;
-  const DUMMY_MODE = true;
+  let selectedSymbols = [];
+  // Load saved preferences on startup
+  try {
+    chrome.storage.local.get('prefs').then(({ prefs }) => {
+      if (prefs) {
+        selectedSymbols = Array.isArray(prefs.symbols) ? prefs.symbols : [];
+      }
+    });
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes.prefs && changes.prefs.newValue) {
+        const prefs = changes.prefs.newValue;
+        selectedSymbols = Array.isArray(prefs.symbols) ? prefs.symbols : [];
+      }
+    });
+  } catch {}
   const baseCoins = [
     { symbol: 'BTC', name: 'Bitcoin', price: 67319.23, changePercent24h: 1.2 },
     { symbol: 'ETH', name: 'Ethereum', price: 3520.54, changePercent24h: -0.8 },
@@ -21,36 +40,27 @@
     try { return chrome.runtime.getURL('icons/g111.png'); } catch { return ''; }
   }
 
-  function randomDrift(value, pctRange = 1.5) {
-    const pct = (Math.random() * pctRange) - (pctRange / 2);
-    return { value: value * (1 + pct / 100), pct };
-  }
-
   async function loadCoins(limit = 10) {
-    // Dummy mode returns simulated data to avoid API calls
-    if (DUMMY_MODE) {
-      const fallback = getFallbackIcon();
-      return baseCoins.slice(0, limit).map(c => {
-        const drift = randomDrift(c.price, 2.5);
-        const price = Math.max(0.0001, drift.value);
-        const changePercent24h = parseFloat((drift.pct).toFixed(2));
-        const direction = changePercent24h < 0 ? 'down' : 'up';
-        return {
-          symbol: c.symbol,
-          name: c.name,
-          price,
-          changePercent24h,
-          direction,
-          imageUrl: fallback
-        };
-      });
-    }
-    // Live mode (unused while DUMMY_MODE=true)
     try {
-      const res = await fetch('http://localhost:4271/api/crypto/top-volume?limit=' + limit);
+      const base = 'http://localhost:4271/api/crypto';
+      const url = (selectedSymbols && selectedSymbols.length)
+        ? `${base}/selected?coins=${encodeURIComponent(selectedSymbols.join(','))}`
+        : `${base}/top-volume?limit=${limit}`;
+      const res = await fetch(url);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
-      return Array.isArray(data) ? data : [];
+      const arr = Array.isArray(data) ? data : [];
+      // Fallback: if top-volume fails or returns non-array, try all coins
+      if (!arr.length && (!selectedSymbols || !selectedSymbols.length)) {
+        try {
+          const res2 = await fetch(`${base}/all`);
+          if (res2.ok) {
+            const data2 = await res2.json();
+            return Array.isArray(data2) ? data2.slice(0, limit) : [];
+          }
+        } catch {}
+      }
+      return arr;
     } catch (e) {
       console.warn('Ticker fetch error', e);
       return [];
@@ -63,9 +73,9 @@
     rootEl.id = 'crypto-ticker-overlay';
     rootEl.style.all = 'initial';
     rootEl.style.position = 'fixed';
-    rootEl.style.top = '50%';
+    rootEl.style.top = '0%';
     rootEl.style.right = '12px';
-    rootEl.style.transform = 'translateY(-50%)';
+    // rootEl.style.transform = 'translateY(-50%)';
     rootEl.style.zIndex = '2147483647';
 
     const shadow = rootEl.attachShadow({ mode: 'open' });
@@ -116,7 +126,7 @@
       const img = c.imageUrl || fallback;
       const price = typeof c.price === 'number' ? c.price.toFixed(2) : c.price;
       const pct = typeof c.changePercent24h === 'number' ? c.changePercent24h.toFixed(2) : c.changePercent24h;
-      const dir = c.direction === 'down' ? 'down' : 'up';
+      const dir = (typeof c.changePercent24h === 'number' && c.changePercent24h < 0) ? 'down' : 'up';
       const arrow = dir === 'down' ? '▼' : '▲';
       return `<div class="item"><img src="${img}" alt="${c.name || c.symbol}"><span class="sym">${c.symbol}</span><span class="price">$${price}</span><span class="chg ${dir}">${arrow} ${pct}%</span></div>`;
     }).join('');
@@ -150,7 +160,15 @@
     if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
   }
 
-  async function showOverlay() {
+  async function showOverlay(prefs) {
+    // Ensure any previous overlays are removed to avoid duplicates
+    try {
+      document.querySelectorAll('#crypto-ticker-overlay').forEach(el => el.remove());
+    } catch {}
+    rootEl = null;
+    if (prefs) {
+      selectedSymbols = Array.isArray(prefs.symbols) ? prefs.symbols : [];
+    }
     const el = buildOverlay();
     el.style.display = 'block';
     const coins = await loadCoins(10);
@@ -159,17 +177,24 @@
     startRefresh();
   }
 
-  function hideOverlay() {
+  function hideOverlay(destroy = true) {
     stopAutoScroll();
     stopRefresh();
-    if (rootEl) rootEl.style.display = 'none';
+    if (rootEl) {
+      if (destroy) {
+        try { rootEl.remove(); } catch {}
+        rootEl = null;
+      } else {
+        rootEl.style.display = 'none';
+      }
+    }
   }
 
   // Listen for background alarms to toggle overlay
   try {
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg || !msg.type) return;
-      if (msg.type === 'SHOW_TICKER') showOverlay();
+      if (msg.type === 'SHOW_TICKER') showOverlay(msg.prefs);
       if (msg.type === 'HIDE_TICKER') hideOverlay();
       if (msg.type === 'TOGGLE_TICKER') {
         if (rootEl && rootEl.style.display !== 'none') {
@@ -181,3 +206,4 @@
     });
   } catch { }
 })();
+}

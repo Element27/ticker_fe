@@ -16,7 +16,8 @@
     "<all_urls>"
   ],
   "action": {
-    "default_icon": "icons/g111.png"
+    "default_icon": "icons/g111.png",
+    "default_popup": "panel.html"
   },
   "background": {
     "service_worker": "script/background.js"
